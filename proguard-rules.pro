@@ -35,8 +35,6 @@
 # Libraries that find their own parts by reflection, ServiceLoader, JNI or field
 # updaters. Kept whole so the database, update checks and metrics behave exactly
 # as they were written.
--keep class org.sqlite.** { *; }
--keep class com.mysql.** { *; }
 -keep class com.esmpfun.btc.** { *; }
 -keep class com.google.gson.** { *; }
 -keep class kotlinx.coroutines.** { *; }

@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog, and this project adheres to Semantic Versioning.
 
+## [Unreleased]
+### Changed
+- **Smaller download** (10.6 MB down to 6.1 MB): the plugin now uses the SQLite and MySQL database drivers your server already has.
+
 ## [2.4.3] - 2026-11-22
 ### Added
 - **`/trial setup chat` forces the chat-based setup tour** on any server, and `/trial setup` automatically falls back to chat if the Dialog screen cannot open.

@@ -112,19 +112,11 @@ project(":common") {
         "implementation"("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
 
         // Database
-        "implementation"("org.xerial:sqlite-jdbc:3.53.4.0")
-        // MySQL classic-protocol JDBC driver. config.yml has offered `type: MYSQL`
-        // since 1.0 and DatabaseManager asks Hikari for com.mysql.cj.jdbc.Driver, but
-        // the driver was never shipped, MySQL only worked because Paper happens to
-        // bundle mysql-connector-j in its own libraries folder. That's the server's
-        // choice to make, not something to depend on (and it isn't guaranteed across
-        // forks or future Paper versions), so we now ship our own. Version matches
-        // BetterAncientCities so the two plugins stay in step.
-        // protobuf-java is only used by the X DevAPI (jdbc:mysqlx), which we never
-        // touch, excluding it drops ~1.7 MB.
-        "implementation"("com.mysql:mysql-connector-j:8.4.0") {
-            exclude(group = "com.google.protobuf", module = "protobuf-java")
-        }
+        // Every Paper and Spigot server ships both drivers, and the plugin class loader asks
+        // the server for any class the jar lacks, so Hikari finds them there. Compiled against
+        // what Paper 1.21.1, the oldest supported server, ships.
+        "compileOnly"("org.xerial:sqlite-jdbc:3.46.0.0")
+        "compileOnly"("com.mysql:mysql-connector-j:8.4.0")
         "implementation"("com.zaxxer:HikariCP:7.1.0")
 
         // GUI Framework, TCP uses its own in-house VcGui framework
@@ -220,6 +212,8 @@ dependencies {
     proguardLibraries("com.sk89q.worldguard:worldguard-bukkit:7.0.9") { isTransitive = false }
     proguardLibraries("com.sk89q.worldguard:worldguard-core:7.0.9") { isTransitive = false }
     proguardLibraries("me.clip:placeholderapi:2.12.3") { isTransitive = false }
+    proguardLibraries("org.xerial:sqlite-jdbc:3.46.0.0") { isTransitive = false }
+    proguardLibraries("com.mysql:mysql-connector-j:8.4.0") { isTransitive = false }
     proguardLibraries(platform("com.intellectualsites.bom:bom-newest:1.56"))
     proguardLibraries("com.fastasyncworldedit:FastAsyncWorldEdit-Core") { isTransitive = false }
     proguardLibraries("com.fastasyncworldedit:FastAsyncWorldEdit-Bukkit") { isTransitive = false }
@@ -235,7 +229,6 @@ tasks {
         // Do not relocate Kotlin stdlib or kotlinx-coroutines to ensure Bukkit can find them
         // They will be shaded into the jar with their original package names
         // This avoids NoClassDefFoundError for kotlinx.coroutines.Dispatchers during plugin bootstrap
-        // Important: Do NOT relocate org.sqlite, or the sqlite-jdbc native bindings (JNI) will fail to load
         relocate("com.zaxxer.hikari", "com.esmpfun.btc.hikari")
         // FastStats recommends relocation so two plugins shading different SDK
         // versions can't collide on the same package (same rationale bStats had).
@@ -244,41 +237,7 @@ tasks {
         relocate("io.github.darkstarworks.pluginpulse", "com.esmpfun.btc.pluginpulse")
         // InventoryFramework relocation removed in v1.5.0, see dependency comment.
 
-        // SQLite ships a native binary per OS/architecture and they dominate the jar
-        // (~10.6 MB of 12 MB before this trim). Keep only the three a Minecraft server
-        // realistically runs on:
-        //   Linux/x86_64   - the overwhelming majority of hosts
-        //   Linux/aarch64  - ARM hosts (Oracle Cloud free tier, AWS Graviton) and
-        //                    64-bit Raspberry Pi OS, which has been the default since 2022
-        //   Windows/x86_64 - people hosting from their own machine
-        //   Mac/aarch64    - Apple Silicon, for local testing on a dev machine
-        // Everything else goes: 32-bit x86/ARM can't address enough RAM for a server
-        // worth running, Intel Macs are end-of-life as a dev platform, and
-        // ppc64/s390x/riscv aren't Minecraft hosts.
-        //
-        // NOTE: this is a hard exclusion, not a fallback, sqlite-jdbc has no pure-Java
-        // mode, so a host on a dropped platform fails at startup with "No native library
-        // found". Add the arch back here if that ever comes up.
-        exclude("org/sqlite/native/FreeBSD/**")
-        exclude("org/sqlite/native/Linux-Android/**")
-        exclude("org/sqlite/native/Linux-Musl/**")
-        exclude("org/sqlite/native/Mac/x86_64/**")
-        exclude("org/sqlite/native/Linux/arm/**")
-        exclude("org/sqlite/native/Linux/armv6/**")
-        exclude("org/sqlite/native/Linux/armv7/**")
-        exclude("org/sqlite/native/Linux/ppc64/**")
-        exclude("org/sqlite/native/Linux/x86/**")
-        exclude("org/sqlite/native/Windows/aarch64/**")
-        exclude("org/sqlite/native/Windows/armv7/**")
-        exclude("org/sqlite/native/Windows/x86/**")
-
-        // MySQL X DevAPI (jdbc:mysqlx), we only ever open classic jdbc:mysql://
-        // connections, and these classes are what pull in protobuf. Dropping them
-        // keeps the excluded protobuf dependency from being referenced at all.
-        exclude("com/mysql/cj/x/**")
-        exclude("com/mysql/cj/xdevapi/**")
-        // mysql-connector-j is a SIGNED jar; shading it without stripping the
-        // signature files throws "Invalid signature file digest" at load time.
+        // Signature files of a shaded signed jar no longer match and fail the load.
         exclude("META-INF/*.SF")
         exclude("META-INF/*.DSA")
         exclude("META-INF/*.RSA")
@@ -287,8 +246,7 @@ tasks {
         // (HikariConfig references MetricsTrackerFactory via reflection)
 
         // Paper's plugin remapper rejects a jar containing duplicate entries.
-        // Concatenate any JDBC ServiceLoader registrations rather than deduping
-        // them, a future second driver alongside sqlite-jdbc must not be dropped.
+        // Concatenate any ServiceLoader registrations rather than deduping them.
         mergeServiceFiles()
         // The faststats bukkit/config/core modules each ship an identical
         // META-INF/faststats.properties (version=0.28.0); keep the first.
