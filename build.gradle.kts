@@ -10,15 +10,15 @@ buildscript {
     dependencies {
         // 7.9.1+ reads Java 25 class files (the Paper 26.x API).
         classpath("com.guardsquare:proguard-gradle:7.10.0")
-        classpath("org.jetbrains.kotlin:kotlin-metadata-jvm:2.4.20")
+        classpath("org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0")
     }
     configurations.classpath {
-        resolutionStrategy.force("org.jetbrains.kotlin:kotlin-metadata-jvm:2.4.20")
+        resolutionStrategy.force("org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0")
     }
 }
 
 plugins {
-    kotlin("jvm") version "2.4.21"
+    kotlin("jvm") version "2.5.0"
     id("com.gradleup.shadow") version "9.6.1"
     id("xyz.jpenilla.run-paper") version "3.1.0"
     // v1.3.3: enable Maven publication so Jitpack can serve TCP as a
@@ -105,7 +105,7 @@ project(":common") {
     dependencies {
         // Log4j core (bundled by the server at runtime), for the console log filter
         // that mutes vanilla trial-spawner spam.
-        "compileOnly"("org.apache.logging.log4j:log4j-core:2.19.0")
+        "compileOnly"("org.apache.logging.log4j:log4j-core:2.26.1")
 
         // Kotlin
         "implementation"("org.jetbrains.kotlin:kotlin-stdlib-jdk8")
@@ -125,7 +125,7 @@ project(":common") {
         // dropped in the same release.
 
         // JSON parsing for update checker
-        "implementation"("com.google.code.gson:gson:2.14.0")
+        "implementation"("com.google.code.gson:gson:2.15.0")
 
         // PluginPulse, multi-source update checking + verified install staging.
         // Its no-restart reload module is left out: it cannot reload the bundled SQLite driver.
@@ -133,13 +133,8 @@ project(":common") {
 
         // Anonymous usage metrics (relocated below). Replaced bStats in v2.0.5.
         // Pulls dev.faststats.metrics:core (+ :config at runtime) transitively.
-        //
-        // core requests gson 2.14.0, but the FAWE BOM below pins gson to 2.11.0 and wins,
-        // so the shaded jar ships 2.11.0. Verified safe: every gson member the FastStats
-        // classes reference (JsonObject/JsonArray/JsonPrimitive/JsonParser, including the
-        // newer isEmpty() and parseString()) exists in 2.11.0. Re-check this if the SDK is
-        // upgraded, a NoSuchMethodError here would surface as silent telemetry failure.
-        "implementation"("dev.faststats.metrics:bukkit:0.30.2")
+        // The FAWE BOM below asks for gson 2.11.0, but the gson line above is newer and wins.
+        "implementation"("dev.faststats.metrics:bukkit:0.33.0")
 
         // Economy (optional)
         "compileOnly"("com.github.MilkBowl:VaultAPI:1.7")
@@ -148,7 +143,7 @@ project(":common") {
         // For now, using standard Bukkit scheduler
 
         // Optional integrations
-        "compileOnly"("com.sk89q.worldguard:worldguard-bukkit:7.0.9")
+        "compileOnly"("com.sk89q.worldguard:worldguard-bukkit:7.0.21")
         "compileOnly"("me.clip:placeholderapi:2.12.3")
         // Land-claim plugins (Residence / Lands / GriefPrevention) are integrated purely
         // via reflection (see integrations/claims/), no compile-time dependency or version
@@ -163,7 +158,7 @@ project(":common") {
         }
 
         "testImplementation"("org.junit.jupiter:junit-jupiter:6.1.3")
-        "testImplementation"("io.mockk:mockk:1.14.11")
+        "testImplementation"("io.mockk:mockk:1.14.13")
         "testRuntimeOnly"("org.junit.platform:junit-platform-launcher")
         // Paper API on the test classpath so unit tests can mock Bukkit types directly.
         // Deliberately older than the version above: on the 26.x API, MockK cannot stand
@@ -206,11 +201,11 @@ dependencies {
     if (paper264 != paper263) {
         proguardApiNewer("io.papermc.paper:paper-api:$paper264")
     }
-    proguardLibraries("org.apache.logging.log4j:log4j-core:2.19.0") { isTransitive = false }
-    proguardLibraries("org.apache.logging.log4j:log4j-api:2.19.0") { isTransitive = false }
+    proguardLibraries("org.apache.logging.log4j:log4j-core:2.26.1") { isTransitive = false }
+    proguardLibraries("org.apache.logging.log4j:log4j-api:2.26.1") { isTransitive = false }
     proguardLibraries("com.github.MilkBowl:VaultAPI:1.7") { isTransitive = false }
-    proguardLibraries("com.sk89q.worldguard:worldguard-bukkit:7.0.9") { isTransitive = false }
-    proguardLibraries("com.sk89q.worldguard:worldguard-core:7.0.9") { isTransitive = false }
+    proguardLibraries("com.sk89q.worldguard:worldguard-bukkit:7.0.21") { isTransitive = false }
+    proguardLibraries("com.sk89q.worldguard:worldguard-core:7.0.21") { isTransitive = false }
     proguardLibraries("me.clip:placeholderapi:2.12.3") { isTransitive = false }
     proguardLibraries("org.xerial:sqlite-jdbc:3.46.0.0") { isTransitive = false }
     proguardLibraries("com.mysql:mysql-connector-j:8.4.0") { isTransitive = false }

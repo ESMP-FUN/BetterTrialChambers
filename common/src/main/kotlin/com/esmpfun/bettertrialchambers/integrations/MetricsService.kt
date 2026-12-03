@@ -3,7 +3,8 @@ package com.esmpfun.bettertrialchambers.integrations
 import com.esmpfun.bettertrialchambers.BetterTrialChambers
 import dev.faststats.Attributes
 import dev.faststats.ErrorTracker
-import dev.faststats.bukkit.BukkitContext
+import dev.faststats.FastStatsContext
+import dev.faststats.bukkit.FastStatsBukkit
 import dev.faststats.data.Metric
 import java.util.concurrent.atomic.AtomicLong
 
@@ -51,7 +52,7 @@ object MetricsService {
     private const val PROJECT_TOKEN: String = "cd65155a2ad3ff239f18424dc4faf43d"
 
     @Volatile
-    private var context: BukkitContext? = null
+    private var context: FastStatsContext? = null
 
     @Volatile
     private var errorTracker: ErrorTracker? = null
@@ -86,10 +87,11 @@ object MetricsService {
         val tracker = if (errorReporting) buildErrorTracker(plugin) else null
 
         return try {
-            val ctx = BukkitContext.Factory(plugin, PROJECT_TOKEN)
-                .also { f -> tracker?.let { f.errorTrackerService(it) } }
+            val ctx = FastStatsBukkit.builder(plugin)
+                .token(PROJECT_TOKEN)
+                .also { b -> tracker?.let { b.errorTrackerService(it) } }
                 .metrics { factory -> registerMetrics(plugin, factory) }
-                .create()
+                .build()
 
             // Must run on the main thread and inside enable, on Paper this also
             // registers the server exception handlers. Integration setup already runs
