@@ -43,7 +43,9 @@ class SpawnerWaveManager(private val plugin: BetterTrialChambers) {
         var bossBar: BossBar? = null,
         var waveNumber: Int = 1,
         @Volatile var completed: Boolean = false,
-        @Volatile var glowEntityId: UUID? = null
+        @Volatile var glowEntityId: UUID? = null,
+        /** True once a resolver preset replaced a mob in this wave; the spawner then drops no keys itself. */
+        @Volatile var providerDriven: Boolean = false
     ) {
         fun getProgress(): Float {
             val expected = totalMobsExpected.get()
@@ -199,6 +201,11 @@ class SpawnerWaveManager(private val plugin: BetterTrialChambers) {
     /**
      * Records a mob spawn from a trial spawner.
      */
+    /** Marks the active wave at [spawnerLocation] as driven by a resolver preset, for key drops. */
+    fun markProviderDriven(spawnerLocation: Location) {
+        activeWaves[getSpawnerKey(spawnerLocation)]?.providerDriven = true
+    }
+
     fun recordMobSpawn(spawnerLocation: Location, mob: Entity, isOminous: Boolean) {
         val key = getSpawnerKey(spawnerLocation)
         val mobUUID = mob.uniqueId
@@ -720,12 +727,11 @@ class SpawnerWaveManager(private val plugin: BetterTrialChambers) {
      * participant's UUID + timestamp so [com.esmpfun.bettertrialchambers.listeners.SpawnerKeyDropOwnerListener]
      * can enforce owner-only pickup during the grace window.
      *
-     * No-op for vanilla-driven waves. No-op for wild spawners not in a registered chamber,
-     * we can't determine the configured provider there and vanilla still handles them correctly.
+     * No-op for vanilla-driven waves and for spawners outside a registered chamber.
      */
     private fun maybeDropProviderKeys(wave: WaveState) {
         val chamber = plugin.chamberManager.getCachedChamberAt(wave.location) ?: return
-        if (!chamber.hasCustomMobProvider(wave.isOminous)) return
+        if (!wave.providerDriven && !chamber.hasCustomMobProvider(wave.isOminous)) return
         if (wave.participatingPlayers.isEmpty()) return
 
         val keyMaterial = if (wave.isOminous) Material.OMINOUS_TRIAL_KEY else Material.TRIAL_KEY

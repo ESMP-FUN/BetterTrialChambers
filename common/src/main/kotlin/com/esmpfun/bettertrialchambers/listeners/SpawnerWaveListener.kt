@@ -71,14 +71,13 @@ class SpawnerWaveListener(private val plugin: BetterTrialChambers) : Listener {
         if (chamber == null) {
             // Wild spawner - configure cooldown if setting is enabled
             configureWildSpawnerCooldown(block, isOminous)
+        }
 
-            // v1.4.0: WildSpawnerResolver seam, let a registered service
-            // (typically the planned premium "Wild Custom-Mob Spawners"
-            // module) substitute the vanilla spawn with a custom-provider
-            // mob. Mirrors the chamber-mode replace-after-spawn flow below.
-            if (tryWildSpawnerReplacement(entity, spawnerLocation, isOminous, block)) {
-                return
-            }
+        // A spawner placed from a resolver preset (WildSpawners) spawns that preset's mobs,
+        // inside a chamber too, so one room can hold spawners with different mobs. Spawners
+        // without a preset fall through to the chamber's own mob list below.
+        if (tryWildSpawnerReplacement(entity, spawnerLocation, isOminous, block, chamber)) {
+            return
         }
 
         // v1.3.0: Replace-after-spawn for chambers with a non-vanilla mob provider.
@@ -180,7 +179,8 @@ class SpawnerWaveListener(private val plugin: BetterTrialChambers) : Listener {
         originalEntity: org.bukkit.entity.Entity,
         spawnerLocation: org.bukkit.Location,
         isOminous: Boolean,
-        spawnerBlock: org.bukkit.block.Block
+        spawnerBlock: org.bukkit.block.Block,
+        chamber: com.esmpfun.bettertrialchambers.models.Chamber?
     ): Boolean {
         val resolver = plugin.server.servicesManager
             .load(com.esmpfun.bettertrialchambers.api.WildSpawnerResolver::class.java)
@@ -207,6 +207,7 @@ class SpawnerWaveListener(private val plugin: BetterTrialChambers) : Listener {
             }
             originalEntity.remove()
             plugin.spawnerWaveManager.recordMobSpawn(spawnerLocation, custom, isOminous)
+            plugin.spawnerWaveManager.markProviderDriven(spawnerLocation)
             originalEntity.location.getNearbyPlayers(detectionRadius.toDouble()).forEach { p ->
                 plugin.spawnerWaveManager.addPlayerToWave(p, spawnerLocation)
             }
@@ -214,7 +215,7 @@ class SpawnerWaveListener(private val plugin: BetterTrialChambers) : Listener {
                 com.esmpfun.bettertrialchambers.api.events.ChamberMobSpawnedEvent(
                     entity = custom,
                     spawnerLocation = spawnerLocation,
-                    chamber = null,
+                    chamber = chamber,
                     isOminous = isOminous,
                     providerId = provider.id
                 )

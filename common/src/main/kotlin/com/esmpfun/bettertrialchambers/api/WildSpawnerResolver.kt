@@ -3,18 +3,14 @@ package com.esmpfun.bettertrialchambers.api
 import org.bukkit.Location
 
 /**
- * Pluggable lookup for "should this wild trial spawner spawn custom-plugin
+ * Pluggable lookup for "should this trial spawner spawn custom-plugin
  * mobs, and if so, which provider + mob ids?".
  *
- * **Why this exists:** TCP's free-tier custom mob provider system
- * (v1.3.0+) only intercepts spawns inside a *registered chamber*; see the
- * `chamber != null && chamber.hasCustomMobProvider(...)` gate at
- * `SpawnerWaveListener.kt`. Wild spawners (placed by players, often from
- * a `/trial give <preset>` item) skip the intercept entirely and spawn
- * whatever vanilla mob their datapack config defines. Lifting this
- * limitation is part of the planned premium "Wild Custom-Mob Spawners"
- * module. But the *seam* lives in the free plugin so the premium module
- * can register a resolver and TCP will consult it transparently.
+ * Consulted for every trial-spawner spawn, inside registered chambers as
+ * well as outside them. A non-null answer wins over the chamber's own mob
+ * list, so one chamber can hold spawners with different mobs. The free
+ * plugin only ships this seam; the premium WildSpawners module registers
+ * the resolver.
  *
  * **How a premium / third-party module integrates:**
  * 1. Implement [resolve] to return a [Config] (or null) for a given
@@ -30,7 +26,7 @@ import org.bukkit.Location
  *        ServicePriority.Normal
  *    )
  *    ```
- * 3. From now on, every wild trial-spawner spawn TCP observes will pass
+ * 3. From now on, every trial-spawner spawn TCP observes will pass
  *    through your resolver. Returning a non-null [Config] triggers TCP's
  *    standard replace-after-spawn logic (vanilla mob removed same tick,
  *    custom provider mob spawned at the same location, wave tracking
@@ -74,8 +70,8 @@ interface WildSpawnerResolver {
     }
 
     /**
-     * Decide whether this wild spawner should spawn custom mobs. Called on
-     * every wild-spawner spawn observation, so implementations should be
+     * Decide whether this spawner should spawn custom mobs. Called on
+     * every trial-spawner spawn observation, so implementations should be
      * fast and side-effect-free (a hashmap lookup against config, ideally).
      *
      * @param spawnerLocation The trial spawner block location.
