@@ -1,7 +1,5 @@
 package com.esmpfun.bettertrialchambers.adapter
 
-import org.bukkit.NamespacedKey
-import org.bukkit.Registry
 import java.util.logging.Logger
 
 /**
@@ -13,9 +11,8 @@ object ServerAdapters {
     private class Candidate(val className: String, val fits: () -> Boolean)
 
     private val candidates = listOf(
-        // TODO(26.4): once Paper 26.4 is out, check for a class from its API instead.
         Candidate("com.esmpfun.bettertrialchambers.adapter.v26_4.Adapter26_4") {
-            hasClass("io.papermc.paper.event.entity.EntityBreakEvent") && hasEntity("frostbite")
+            hasClass("org.bukkit.entity.Frostbite")
         },
         Candidate("com.esmpfun.bettertrialchambers.adapter.v26_3.Adapter26_3") {
             hasClass("io.papermc.paper.event.entity.EntityBreakEvent")
@@ -40,7 +37,4 @@ object ServerAdapters {
 
     private fun hasClass(name: String): Boolean =
         runCatching { Class.forName(name, false, ServerAdapters::class.java.classLoader) }.isSuccess
-
-    private fun hasEntity(name: String): Boolean =
-        runCatching { Registry.ENTITY_TYPE.get(NamespacedKey.minecraft(name)) != null }.getOrDefault(false)
 }

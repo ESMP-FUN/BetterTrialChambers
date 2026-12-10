@@ -31,7 +31,7 @@ have none for the plugin to find. Do the first two steps, then
 ## What it needs
 
 * **Paper, Purpur, Pufferfish or Folia.** One download works on every
-  Minecraft version from 1.21.1 to 26.3. Spigot is not supported.
+  Minecraft version from 1.21.1 to 26.4. Spigot is not supported.
 * **Java 21 or newer.** Minecraft 26.3 servers already run on Java 25.
 * Nothing else. WorldEdit, WorldGuard, PlaceholderAPI, Vault and the land
   claim plugins are all optional extras.

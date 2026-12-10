@@ -28,7 +28,7 @@ Turn one-time Trial Chambers into replayable multiplayer dungeons.
 
 ### Setup
 
-1. Drop the JAR in `/plugins`. One jar for every version from 1.21.1 to 26.3
+1. Drop the JAR in `/plugins`. One jar for every version from 1.21.1 to 26.4
 2. Start the server
 3. Type `/trial setup` and answer the questions
 4. Walk around your world & see the magic happen

@@ -10,7 +10,7 @@ itself, so there is no setup per chamber.
 ## Setup
 
 1. Drop the jar in `plugins/`. One jar works on every Minecraft version from
-   1.21.1 to 26.3, on Paper, Purpur, Pufferfish and Folia, with Java 21 or
+   1.21.1 to 26.4, on Paper, Purpur, Pufferfish and Folia, with Java 21 or
    newer.
 2. Start the server and join as an operator.
 3. Run `/trial setup` and answer the questions. Turn on the first two.

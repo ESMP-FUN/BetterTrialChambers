@@ -473,7 +473,8 @@ class ProtectionListener(private val plugin: BetterTrialChambers) : Listener {
             guardedChamberAt(location, ProtectionSetting.BLOCK_BREAK) ?: return
             if (deferToWorldGuard(location, entity)) return
             event.isCancelled = true
-            notifyBlocked(entity, "cannot-break-blocks")
+            // Brittle ice cracks just from being walked on; the player did not try to break anything.
+            if (event.block.type.name != "BRITTLE_ICE") notifyBlocked(entity, "cannot-break-blocks")
             return
         }
 
@@ -590,10 +591,8 @@ class ProtectionListener(private val plugin: BetterTrialChambers) : Listener {
      * A dispenser outside the walls firing liquids, powder snow, shulker boxes, fire, or
      * empty buckets into a chamber. Dispensers inside the same chamber (e.g. vanilla Trial
      * Chamber traps) are left alone.
-     *
-     * TODO(26.4): dispensers are data driven from snapshot 9 on and Paper has to rebuild
-     * BlockDispenseEvent on them. On Paper 26.4, re-test that buckets fired from outside a
-     * chamber are still stopped here.
+     * Paper 26.4 still fires this for emptying buckets, shulker boxes, TNT, armour stands and
+     * projectiles; flint and steel is caught by [onIgnite] instead, as on older versions.
      */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onDispense(event: BlockDispenseEvent) {

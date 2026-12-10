@@ -64,9 +64,17 @@ object TeleportSafety {
         Bukkit.getTag(Tag.REGISTRY_BLOCKS, NamespacedKey.minecraft(tagName), Material::class.java)
     }.getOrNull()
 
+    /**
+     * Blocks the vanilla tag leaves out. 26.4 brittle ice cracks and gives way under a
+     * player standing on it, which in an ice cave means a drop into a crevasse. By name,
+     * since the constant does not exist before 26.4.
+     */
+    private val EXTRA_HAZARD_NAMES = setOf("BRITTLE_ICE")
+
     /** True when landing on top of [material] would immediately hurt the player. */
     fun isDangerousToLandOn(material: Material): Boolean =
-        dangerousTag?.isTagged(material) ?: (material in FALLBACK_HAZARDS)
+        material.name in EXTRA_HAZARD_NAMES ||
+            (dangerousTag?.isTagged(material) ?: (material in FALLBACK_HAZARDS))
 
     /** True when [material] has enough of a collision box to stand on. */
     fun isSolidFooting(material: Material): Boolean =
