@@ -1,6 +1,9 @@
 <black>.
 <#FF7F50> ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓
 <black>.
+<#008080>[2.5.0] <gray>- <white>2026-12-10
+<#FFD700>ADDED: <white>Minecraft 26.4 support; Wild Spawners spawners keep their own mobs inside a chamber
+<black>.
 <#008080>[2.4.3] <gray>- <white>2026-11-22
 <#FFD700>ADDED: <white>/trial setup chat fallback, 26.3/26.4 protection & all 8 Copper Chest variants
 <#FFD700>FIXED: <white>Paper 1.21.1 support, vault/protection exploits, spawner resets, Folia & GUI fixes

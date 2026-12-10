@@ -4,8 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog, and this project adheres to Semantic Versioning.
 
-## [Unreleased]
+## [2.5.0] - 2026-12-10
+### Added
+- **WildSpawners spawners now keep their own mobs inside a chamber.** Place a spawner from a WildSpawners preset in one of your chambers and it summons that preset's mobs, while the chamber's other spawners keep the chamber's mob list. Players get trial keys for those waves as usual, and the spawners still reset with the chamber.
+
 ### Changed
+- **Ready for Minecraft 26.4.** Checked against the first Paper 26.4 builds; the same file keeps working from 1.21.1 to 26.4. Trial chambers can now generate inside the new ice caves, and BTC handles what comes with them: players sent out of a resetting chamber are never put down on brittle ice (it gives way under them), walking over brittle ice in a protected chamber no longer shows the "you can't break blocks here" message, and icicles count as unsafe ground like pointed dripstone.
 - **Smaller download** (10.6 MB down to 6.1 MB): the plugin now uses the SQLite and MySQL database drivers your server already has.
 
 ## [2.4.3] - 2026-11-22
@@ -1801,6 +1805,7 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
   - Protection listeners and optional integrations (WorldGuard, WorldEdit, PlaceholderAPI)
   - Statistics tracking and leaderboards
 
+[2.5.0]: https://github.com/ESMP-FUN/BetterTrialChambers/compare/v2.4.3...v2.5.0
 [2.4.3]: https://github.com/ESMP-FUN/BetterTrialChambers/compare/v2.4.2...v2.4.3
 [2.4.2]: https://github.com/ESMP-FUN/BetterTrialChambers/compare/v2.4.1...v2.4.2
 [2.4.1]: https://github.com/ESMP-FUN/BetterTrialChambers/compare/v2.4.0...v2.4.1
