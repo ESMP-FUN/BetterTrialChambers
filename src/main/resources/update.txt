@@ -1,6 +1,9 @@
 <black>.
 <#FF7F50> ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓
 <black>.
+<#008080>[2.5.1] <gray>- <white>2026-12-12
+<#FFD700>FIXED: <white>Wild Spawners presets with their own rest time keep it inside chambers
+<black>.
 <#008080>[2.5.0] <gray>- <white>2026-12-10
 <#FFD700>ADDED: <white>Minecraft 26.4 support; Wild Spawners spawners keep their own mobs inside a chamber
 <black>.
