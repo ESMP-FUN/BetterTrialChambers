@@ -458,9 +458,10 @@ class ProtectionListener(private val plugin: BetterTrialChambers) : Listener {
 
     /**
      * Entities changing blocks:
-     * - Players scraping/waxing copper, trampling farmland/eggs, or (26.4+) cracking Brittle Ice -> BLOCK_BREAK.
-     * - Player-shot projectiles breaking decorated pots or chorus flowers -> BLOCK_BREAK.
-     * - Mobs (endermen, silverfish, ravagers, mob-shot projectiles in 26.4+) -> MOB_GRIEFING.
+     * - Players scraping/waxing copper, trampling farmland/eggs, or (26.4+) cracking Brittle Ice: BLOCK_BREAK.
+     * - Player-shot projectiles breaking decorated pots, chorus flowers, or (26.4+) icicles: BLOCK_BREAK.
+     * - Mobs (endermen, silverfish, ravagers, mob-shot projectiles such as frostbite ice balls in
+     *   26.4+), falling icicles and dripstone: MOB_GRIEFING.
      */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onEntityChangeBlock(event: EntityChangeBlockEvent) {
@@ -588,11 +589,12 @@ class ProtectionListener(private val plugin: BetterTrialChambers) : Listener {
     }
 
     /**
-     * A dispenser outside the walls firing liquids, powder snow, shulker boxes, fire, or
-     * empty buckets into a chamber. Dispensers inside the same chamber (e.g. vanilla Trial
-     * Chamber traps) are left alone.
-     * Paper 26.4 still fires this for emptying buckets, shulker boxes, TNT, armour stands and
-     * projectiles; flint and steel is caught by [onIgnite] instead, as on older versions.
+     * A dispenser outside the walls changing blocks inside a chamber: liquids, powder snow,
+     * fire, placed blocks, and the items that act on the block in front (honeycomb waxing
+     * copper, water bottles making mud, glowstone charging an anchor, bottles and shears on a
+     * beehive, bone meal). Dispensers inside the same chamber (e.g. vanilla Trial Chamber
+     * traps) are left alone. Paper 26.4's data-driven dispensers still fire this for every
+     * behaviour; flint and steel is also caught by [onIgnite].
      */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onDispense(event: BlockDispenseEvent) {
@@ -611,7 +613,8 @@ class ProtectionListener(private val plugin: BetterTrialChambers) : Listener {
                 itemType == Material.TNT ||
                 itemType == Material.ARMOR_STAND ||
                 itemType == Material.CARVED_PUMPKIN ||
-                itemType == Material.WITHER_SKELETON_SKULL -> ProtectionSetting.BLOCK_PLACE
+                itemType == Material.WITHER_SKELETON_SKULL ||
+                itemType in BLOCK_CHANGING_DISPENSE -> ProtectionSetting.BLOCK_PLACE
             else -> return
         }
         if (offEverywhere(setting)) return
@@ -828,6 +831,15 @@ class ProtectionListener(private val plugin: BetterTrialChambers) : Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onBlockFade(event: BlockFadeEvent) {
+        // 26.4 brittle ice never fades by itself: it cracks and breaks because something walked on
+        // it, here or on ice next to it outside the walls, so it counts as breaking a block.
+        if (event.block.type.name == "BRITTLE_ICE" &&
+            !offEverywhere(ProtectionSetting.BLOCK_BREAK) &&
+            guardedChamberAt(event.block.location, ProtectionSetting.BLOCK_BREAK) != null
+        ) {
+            event.isCancelled = true
+            return
+        }
         if (offEverywhere(ProtectionSetting.NATURAL_DECAY)) return
         guardedChamberAt(event.block.location, ProtectionSetting.NATURAL_DECAY) ?: return
         event.isCancelled = true
@@ -931,5 +943,13 @@ class ProtectionListener(private val plugin: BetterTrialChambers) : Listener {
         if (!plugin.config.getBoolean("protection.worldguard-integration", true)) return false
         if (!com.esmpfun.bettertrialchambers.utils.WorldGuardHook.isAvailable(plugin)) return false
         return com.esmpfun.bettertrialchambers.utils.WorldGuardHook.grantsBuild(player, location)
+    }
+
+    private companion object {
+        /** Items whose dispenser action changes the block in front of the dispenser. */
+        val BLOCK_CHANGING_DISPENSE: Set<Material> = java.util.EnumSet.of(
+            Material.HONEYCOMB, Material.POTION, Material.GLOWSTONE,
+            Material.GLASS_BOTTLE, Material.SHEARS, Material.BONE_MEAL,
+        )
     }
 }

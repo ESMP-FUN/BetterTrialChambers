@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog, and this project adheres to Semantic Versioning.
 
+## [Unreleased]
+### Changed
+- **Supports Minecraft 26.4: checked against Paper 26.4 build 64.** Menu descriptions stay on the lines they were written on, instead of the 26.4 game re-wrapping every long line into narrow columns. Brittle ice in a protected chamber no longer cracks or breaks when someone stamps on ice right outside the walls. A dispenser outside a protected chamber can no longer wax its copper, turn dirt into mud, charge a respawn anchor, take honey from a beehive or use bone meal inside it.
+
 ## [2.5.1] - 2026-12-12
 ### Fixed
 - **WildSpawners spawners keep the rest time you gave their preset.** A rest time set on a WildSpawners preset was replaced by the chamber's Spawner Cooldown at every reset, and outside chambers by `reset.wild-spawner-cooldown-minutes`. It is now kept, the same way a `spawner_presets.yml` preset with its own `target-cooldown-length` already was. Presets without a rest time still follow the chamber, for example Match Chamber Reset.

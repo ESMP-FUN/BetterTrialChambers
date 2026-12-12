@@ -1,6 +1,7 @@
 package com.esmpfun.bettertrialchambers.adapter
 
 import org.bukkit.entity.Entity
+import org.bukkit.inventory.ItemStack
 import org.bukkit.plugin.Plugin
 
 /** What one group of Minecraft versions does differently. Picked by [ServerAdapters]. */
@@ -13,6 +14,9 @@ interface ServerAdapter {
      * whether taking a decoration entity (by [Entity] remover, or null) must be stopped.
      */
     fun registerListeners(plugin: Plugin, denyDecorationRemoval: (Entity, Entity?) -> Boolean) {}
+
+    /** The copy of [item] a menu shows. Lore is written line by line, so it must reach the player as written. */
+    fun menuItem(item: ItemStack): ItemStack = item
 }
 
 /** 1.21 to 26.2: everything lives in the shared code. */

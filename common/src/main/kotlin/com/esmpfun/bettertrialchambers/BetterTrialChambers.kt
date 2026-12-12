@@ -184,6 +184,7 @@ class BetterTrialChambers : JavaPlugin() {
             logger.info("Paper/Spigot detected - using standard scheduling")
         }
         serverAdapter = com.esmpfun.bettertrialchambers.adapter.ServerAdapters.pick(logger)
+        com.esmpfun.bettertrialchambers.gui.framework.VcGui.menuItemLook = serverAdapter::menuItem
 
         // v1.3.3: Module registry instantiated synchronously so that external
         // plugins can call `plugin.moduleRegistry.register(myModule)` from

@@ -4,6 +4,7 @@ import net.kyori.adventure.text.Component
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
 import org.bukkit.inventory.Inventory
+import org.bukkit.inventory.ItemStack
 
 /**
  * Base class for every TCP chest GUI.
@@ -73,7 +74,7 @@ abstract class VcGui(
      * change after open.
      */
     open fun render(inv: Inventory) {
-        for (i in slots.indices) inv.setItem(i, slots[i]?.stack)
+        for (i in slots.indices) inv.setItem(i, slots[i]?.stack?.let(menuItemLook))
     }
 
     /**
@@ -126,5 +127,11 @@ abstract class VcGui(
      *  just override `handleDrag` to a no-op and let drags through. */
     open fun handleDrag(ctx: DragContext) {
         ctx.event.isCancelled = true
+    }
+
+    companion object {
+        /** Turns a slot's item into the copy the player sees. Set once at startup by the version adapter. */
+        @Volatile
+        var menuItemLook: (ItemStack) -> ItemStack = { it }
     }
 }
