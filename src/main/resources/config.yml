@@ -463,8 +463,9 @@ reset:
   # time, see spawner-cooldown-overrides-presets just below.
   spawner-cooldown-minutes: -1
 
-  # Spawners placed from a preset (spawner_presets.yml) can state their own rest
-  # time. When they do, that time wins and the setting above is ignored for them;
+  # Spawners placed from a preset (spawner_presets.yml, or a WildSpawners preset)
+  # can state their own rest time. When they do, that time wins and the setting
+  # above is ignored for them;
   # the idea being that if you wrote a time into a preset, you meant it. A preset
   # that does NOT state a time simply follows the setting above.
   #

@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog, and this project adheres to Semantic Versioning.
 
+## [Unreleased]
+### Fixed
+- **WildSpawners spawners keep the rest time you gave their preset.** A rest time set on a WildSpawners preset was replaced by the chamber's Spawner Cooldown at every reset, and outside chambers by `reset.wild-spawner-cooldown-minutes`. It is now kept, the same way a `spawner_presets.yml` preset with its own `target-cooldown-length` already was. Presets without a rest time still follow the chamber, for example Match Chamber Reset.
+
 ## [2.5.0] - 2026-12-10
 ### Added
 - **WildSpawners spawners now keep their own mobs inside a chamber.** Place a spawner from a WildSpawners preset in one of your chambers and it summons that preset's mobs, while the chamber's other spawners keep the chamber's mob list. Players get trial keys for those waves as usual, and the spawners still reset with the chamber.

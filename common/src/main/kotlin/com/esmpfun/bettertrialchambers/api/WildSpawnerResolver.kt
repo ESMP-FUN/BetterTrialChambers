@@ -83,4 +83,12 @@ interface WildSpawnerResolver {
      *         intact.
      */
     fun resolve(spawnerLocation: Location, presetId: String?): Config?
+
+    /**
+     * True when the spawner at [spawnerLocation] has a rest time of its own, which the
+     * chamber and server-wide spawner cooldown settings then leave alone.
+     *
+     * @since v2.5.1
+     */
+    fun keepsOwnCooldown(spawnerLocation: Location, presetId: String): Boolean = false
 }

@@ -17,6 +17,8 @@ import org.bukkit.persistence.PersistentDataType
  *  - A preset that OMITS `target-cooldown-length` follows the global /
  *    per-chamber setting like any ordinary spawner. This is the recommended
  *    way to write presets now.
+ *  - A WildSpawners preset with `cooldown-minutes` keeps it too (asked through
+ *    the WildSpawnerResolver, v2.5.1).
  *  - `reset.spawner-cooldown-overrides-presets: true` forces every spawner,
  *    presets included, onto the global setting.
  *
@@ -43,7 +45,13 @@ object PresetCooldownPolicy {
     fun keepsOwnCooldown(plugin: BetterTrialChambers, state: TileState): Boolean {
         if (plugin.config.getBoolean("reset.spawner-cooldown-overrides-presets", false)) return false
         val presetId = readPresetId(state) ?: return false
-        val preset = plugin.spawnerPresetManager.get(presetId) ?: return false
-        return preset.targetCooldownLength != null
+        plugin.spawnerPresetManager.get(presetId)?.let { return it.targetCooldownLength != null }
+        // Not one of ours: a WildSpawners preset decides for itself. An older resolver
+        // built before this question existed may not answer it.
+        return runCatching {
+            plugin.server.servicesManager
+                .load(com.esmpfun.bettertrialchambers.api.WildSpawnerResolver::class.java)
+                ?.keepsOwnCooldown(state.location, presetId) == true
+        }.getOrDefault(false)
     }
 }
