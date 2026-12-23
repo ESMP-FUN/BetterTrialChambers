@@ -12,6 +12,7 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 - **Opened vaults stay shut when `reset-vault-cooldowns` is off.** A chamber reset opened them up again for everyone, even with a cooldown time set.
 - **Snapshots are found again after moving the server to another folder.** Chambers remembered the full path to their snapshot, so every reset failed until each snapshot was taken again.
 - **One-time loot is only used up when the player gets it.** If a custom item from another plugin could not be made at that moment, the player got nothing and could never win it again.
+- **Trial spawners near players are still noticed** after another plugin stops a world from unloading.
 
 ## [2.5.2] - 2026-12-13
 ### Changed

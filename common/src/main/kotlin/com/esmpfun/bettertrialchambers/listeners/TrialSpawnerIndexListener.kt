@@ -65,7 +65,7 @@ class TrialSpawnerIndexListener(private val plugin: BetterTrialChambers) : Liste
         // Intentionally not @EventHandler-annotated. Keep cached.
     }
 
-    @EventHandler(priority = EventPriority.MONITOR)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     fun onWorldUnload(event: WorldUnloadEvent) {
         plugin.trialSpawnerIndex.forgetWorld(event.world.uid)
     }
