@@ -30,7 +30,7 @@ plugins {
 }
 
 group = "com.esmpfun"
-version = "2.5.2"
+version = "2.5.3"
 
 // ============================================================================
 // One jar for every supported Minecraft version (1.21 and newer):
@@ -44,7 +44,7 @@ version = "2.5.2"
 val paper121 = "1.21.1-R0.1-SNAPSHOT"
 val paper1217 = "1.21.7-R0.1-SNAPSHOT"
 val paper263 = "26.3.build.249-stable"
-val paper264 = (findProperty("paper264Api") as String?) ?: "26.4.build.64-alpha"
+val paper264 = (findProperty("paper264Api") as String?) ?: "26.4.1.build.84-alpha"
 
 val paperApi = mapOf(
     ":common" to paper1217,

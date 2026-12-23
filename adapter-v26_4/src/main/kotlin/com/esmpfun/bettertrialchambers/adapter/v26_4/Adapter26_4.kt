@@ -10,7 +10,7 @@ import org.bukkit.inventory.ItemStack
  * tooltip line wider than 170 pixels unless the item says not to.
  */
 class Adapter26_4 : Adapter26_3() {
-    override val versions = "26.4"
+    override val versions = "26.4 and 26.4.1"
 
     override fun menuItem(item: ItemStack): ItemStack {
         if (item.isEmpty) return item

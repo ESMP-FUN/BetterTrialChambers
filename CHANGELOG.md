@@ -5,6 +5,9 @@ All notable changes to this project will be documented in this file.
 The format is based on Keep a Changelog, and this project adheres to Semantic Versioning.
 
 ## [Unreleased]
+### Changed
+- **Supports Minecraft 26.4.1: checked against Paper 26.4.1 build 83.** The same file keeps working from 1.21.1 upwards.
+
 ### Fixed
 - **A scheduled reset uses the chamber as it is now.** A reset waiting its turn, sometimes for days, still used the exit, snapshot, size and other settings from when the wait began. A snapshot taken in the meantime was missed and the reset failed with "No snapshot found". A chamber paused or deleted while its reset was queued is now left alone.
 - **Resetting a chamber by hand clears it from `/trial reset pending`.** With `reset-require-confirmation` on, it stayed on the list, and confirming the list reset it a second time.
