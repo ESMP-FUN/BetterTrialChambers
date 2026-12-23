@@ -250,10 +250,16 @@ class ResetManager(private val plugin: BetterTrialChambers) {
             "time" to timeString
         )
 
-        chamber.getPlayersInside().forEach { player ->
+        currentOf(chamber)?.getPlayersInside()?.forEach { player ->
             player.sendMessage(message)
         }
     }
+
+    /**
+     * The chamber as it is now. A countdown can run for days, and the exit, snapshot,
+     * bounds or name may have been changed since it started.
+     */
+    private fun currentOf(chamber: Chamber): Chamber? = plugin.chamberManager.getCachedChamberById(chamber.id)
 
     /**
      * Resets a chamber completely.
@@ -266,18 +272,6 @@ class ResetManager(private val plugin: BetterTrialChambers) {
         initiatingPlayer: Player? = null,
         reason: ChamberResetEvent.Reason = ChamberResetEvent.Reason.MANUAL
     ): Boolean {
-        // v1.7.2: re-check pause state at FIRE time for scheduled resets. Scheduling
-        // skips paused chambers, but a chamber paused during an already-running
-        // countdown still reset, the delayed job never rechecked. Manual resets
-        // (and API calls) stay allowed: an admin force-resetting a paused chamber
-        // is deliberate.
-        if (reason == ChamberResetEvent.Reason.SCHEDULED &&
-            plugin.chamberManager.getCachedChamberById(chamber.id)?.isPaused == true
-        ) {
-            plugin.logger.info("Skipping scheduled reset for '${chamber.name}', chamber was paused during the countdown.")
-            return false
-        }
-
         if (!inProgress.add(chamber.id)) {
             // Visible (not fine) so admins running /trial reset see WHY it failed when the
             // previous attempt is still mid-restore (or got stuck and never released the slot).
@@ -289,7 +283,19 @@ class ResetManager(private val plugin: BetterTrialChambers) {
         }
         return try {
             resetGate.withPermit {
-                doReset(chamber, initiatingPlayer, reason).also {
+                // Looked up only now: the chamber may have been edited, paused or deleted
+                // during its countdown or while it waited its turn.
+                val current = currentOf(chamber) ?: plugin.chamberManager.getChamberById(chamber.id)
+                if (current == null) {
+                    plugin.logger.info("Skipping the reset of '${chamber.name}', the chamber no longer exists.")
+                    return@withPermit false
+                }
+                // An admin resetting a paused chamber by hand is deliberate, so only scheduled resets stop here.
+                if (reason == ChamberResetEvent.Reason.SCHEDULED && current.isPaused) {
+                    plugin.logger.info("Skipping scheduled reset for '${chamber.name}', the chamber is paused.")
+                    return@withPermit false
+                }
+                doReset(current, initiatingPlayer, reason).also {
                     // Space resets out so a backlog drains gradually instead of all at once.
                     if (resetStaggerMs > 0L) delay(resetStaggerMs)
                 }
@@ -323,6 +329,7 @@ class ResetManager(private val plugin: BetterTrialChambers) {
             // so this can never cancel the coroutine we're currently running in.
             scheduledResets.remove(chamber.id)?.cancel()
             warningJobs.remove(chamber.id)?.forEach { it.cancel() }
+            pendingResets.remove(chamber.id)
 
             // Captured BEFORE Step 1 empties the chamber, by the time the completion
             // message fires at the end of this method, everyone has been teleported out

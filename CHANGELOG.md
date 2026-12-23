@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog, and this project adheres to Semantic Versioning.
 
+## [Unreleased]
+### Fixed
+- **A scheduled reset uses the chamber as it is now.** A reset waiting its turn, sometimes for days, still used the exit, snapshot, size and other settings from when the wait began. A snapshot taken in the meantime was missed and the reset failed with "No snapshot found". A chamber paused or deleted while its reset was queued is now left alone.
+- **Resetting a chamber by hand clears it from `/trial reset pending`.** With `reset-require-confirmation` on, it stayed on the list, and confirming the list reset it a second time.
+
 ## [2.5.2] - 2026-12-13
 ### Changed
 - **Supports Minecraft 26.4: checked against Paper 26.4 build 64.** Menu descriptions stay on the lines they were written on, instead of the 26.4 game re-wrapping every long line into narrow columns. Brittle ice in a protected chamber no longer cracks or breaks when someone stamps on ice right outside the walls. A dispenser outside a protected chamber can no longer wax its copper, turn dirt into mud, charge a respawn anchor, take honey from a beehive or use bone meal inside it.
@@ -1813,6 +1818,7 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
   - Protection listeners and optional integrations (WorldGuard, WorldEdit, PlaceholderAPI)
   - Statistics tracking and leaderboards
 
+[2.5.3]: https://github.com/ESMP-FUN/BetterTrialChambers/compare/v2.5.2...v2.5.3
 [2.5.2]: https://github.com/ESMP-FUN/BetterTrialChambers/compare/v2.5.1...v2.5.2
 [2.5.1]: https://github.com/ESMP-FUN/BetterTrialChambers/compare/v2.5.0...v2.5.1
 [2.5.0]: https://github.com/ESMP-FUN/BetterTrialChambers/compare/v2.4.3...v2.5.0
