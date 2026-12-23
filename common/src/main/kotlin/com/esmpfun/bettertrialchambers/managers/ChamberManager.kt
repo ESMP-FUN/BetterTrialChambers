@@ -72,7 +72,7 @@ class ChamberManager(private val plugin: BetterTrialChambers) {
      *
      * Rebuilt from the cache whenever the cache changes, which happens when a
      * chamber is registered, edited or removed and never on a hot path. Writing
-     * the cache goes through [cachePut] / [cacheRemove] / [cacheClear] so this
+     * the cache goes through [cachePut] / [cacheRemove] so this
      * cannot drift from it.
      */
     private val worldBounds = ConcurrentHashMap<String, IntArray>()
@@ -85,11 +85,6 @@ class ChamberManager(private val plugin: BetterTrialChambers) {
     private fun cacheRemove(name: String) {
         chamberCache.remove(name)
         rebuildWorldBounds()
-    }
-
-    private fun cacheClear() {
-        chamberCache.clear()
-        worldBounds.clear()
     }
 
     private fun rebuildWorldBounds() {
@@ -832,24 +827,22 @@ class ChamberManager(private val plugin: BetterTrialChambers) {
     }
 
     /**
-     * Clears the chamber cache and reloads all chambers from database.
+     * Re-reads every chamber from the database. The known chambers stay in place until the
+     * new list is there, because an empty cache leaves them unprotected and on vanilla loot.
      */
     fun clearCache() {
-        cacheClear()
         cacheExpiry.clear()
-        plugin.logger.info("Chamber cache cleared, reloading from database...")
-
-        // Reload all chambers from database asynchronously
         plugin.launchAsync {
-            try {
-                val chambers = getAllChambers()
-                chambers.forEach { chamber ->
-                    cachePut(chamber)
-                }
-                plugin.logger.info("Reloaded ${chambers.size} chambers into cache")
-            } catch (e: Exception) {
-                plugin.logger.severe("Failed to reload chambers after cache clear: ${e.message}")
+            val chambers = getAllChambers()
+            if (chambers.isEmpty() && chamberCache.isNotEmpty()) {
+                plugin.logger.warning("No chambers came back from the database; keeping the ones already loaded.")
+                return@launchAsync
             }
+            val names = chambers.mapTo(HashSet()) { it.name }
+            chambers.forEach { chamberCache[it.name] = it }
+            chamberCache.keys.retainAll(names)
+            rebuildWorldBounds()
+            plugin.logger.info("Reloaded ${chambers.size} chambers into cache")
         }
     }
 
