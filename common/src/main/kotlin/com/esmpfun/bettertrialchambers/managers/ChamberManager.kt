@@ -762,7 +762,8 @@ class ChamberManager(private val plugin: BetterTrialChambers) {
             exitZ = rs.getDouble("exit_z").takeIf { !rs.wasNull() },
             exitYaw = rs.getFloat("exit_yaw").takeIf { !rs.wasNull() },
             exitPitch = rs.getFloat("exit_pitch").takeIf { !rs.wasNull() },
-            snapshotFile = rs.getString("snapshot_file"),
+            snapshotFile = com.esmpfun.bettertrialchambers.utils.SnapshotPaths
+                .resolve(rs.getString("snapshot_file"), plugin.snapshotsDir),
             resetInterval = rs.getLong("reset_interval"),
             lastReset = rs.getLong("last_reset").takeIf { !rs.wasNull() },
             firstLootedAt = runCatching { rs.getLong("first_looted_at").takeIf { !rs.wasNull() } }.getOrNull(),
