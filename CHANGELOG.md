@@ -9,6 +9,7 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 - **A scheduled reset uses the chamber as it is now.** A reset waiting its turn, sometimes for days, still used the exit, snapshot, size and other settings from when the wait began. A snapshot taken in the meantime was missed and the reset failed with "No snapshot found". A chamber paused or deleted while its reset was queued is now left alone.
 - **Resetting a chamber by hand clears it from `/trial reset pending`.** With `reset-require-confirmation` on, it stayed on the list, and confirming the list reset it a second time.
 - **`/trial reload` no longer leaves chambers unprotected for a moment.** The chambers stay in place while the list is read again, and are kept if the database does not answer.
+- **Opened vaults stay shut when `reset-vault-cooldowns` is off.** A chamber reset opened them up again for everyone, even with a cooldown time set.
 
 ## [2.5.2] - 2026-12-13
 ### Changed

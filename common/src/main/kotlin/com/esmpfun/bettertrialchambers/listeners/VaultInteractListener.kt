@@ -259,8 +259,10 @@ class VaultInteractListener(private val plugin: BetterTrialChambers) : Listener 
             })
         }
 
-        val hasAlreadyRewarded = nativeRewarded
-            ?: (plugin.vaultManager.getLastOpened(player.uniqueId, vaultData.id) > 0L)
+        // A reset puts the block back from the snapshot, which empties the game's own list,
+        // so with reset-vault-cooldowns off only the database still knows about earlier opens.
+        val hasAlreadyRewarded = nativeRewarded == true ||
+            plugin.vaultManager.getLastOpened(player.uniqueId, vaultData.id) > 0L
 
         if (hasAlreadyRewarded) {
             handleLockedVault(player, vaultData, vaultType, location, keySlot, luckBonus) {
