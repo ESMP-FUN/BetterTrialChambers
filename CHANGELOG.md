@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog, and this project adheres to Semantic Versioning.
 
-## [Unreleased]
+## [2.5.3] - 2026-12-23
 ### Changed
 - **Supports Minecraft 26.4.1: checked against Paper 26.4.1 build 83.** The same file keeps working from 1.21.1 upwards.
 
