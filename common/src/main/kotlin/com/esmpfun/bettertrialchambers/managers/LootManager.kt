@@ -817,8 +817,7 @@ class LootManager(private val plugin: BetterTrialChambers) {
 
         // Add all guaranteed items (respect enabled flag + already-claimed redeem cap)
         pool.guaranteedItems.filter { it.enabled && redeem?.isBlocked(it) != true }.forEach { lootItem ->
-            items.addAll(expandLootItem(lootItem, player))
-            redeem?.claim(lootItem)
+            grant(lootItem, player, redeem, items)
         }
 
         // INDEPENDENT mode: each enabled weighted item rolls its own 0-100% chance;
@@ -831,7 +830,7 @@ class LootManager(private val plugin: BetterTrialChambers) {
             if (pool.maxItems in 1 until winners.size) {
                 winners = winners.shuffled().take(pool.maxItems)
             }
-            winners.forEach { items.addAll(expandLootItem(it, player)); redeem?.claim(it) }
+            winners.forEach { grant(it, player, redeem, items) }
 
             pool.commandRewards.forEach { reward ->
                 if (Random.nextDouble() * 100.0 < reward.weight) commands.add(reward)
@@ -859,8 +858,7 @@ class LootManager(private val plugin: BetterTrialChambers) {
             val eligible = pool.weightedItems.filter { it.enabled && redeem?.isBlocked(it) != true }
             val selectedItem = selectWeightedItem(eligible)
             if (selectedItem != null) {
-                items.addAll(expandLootItem(selectedItem, player))
-                redeem?.claim(selectedItem)
+                grant(selectedItem, player, redeem, items)
             }
         }
 
@@ -871,6 +869,14 @@ class LootManager(private val plugin: BetterTrialChambers) {
         pool.economyRewards.forEach { reward ->
             if (Random.nextDouble() * 100.0 < reward.weight) economy.add(reward)
         }
+    }
+
+    /** Adds an entry's items, and spends the player's one-time claim only if there were any. */
+    private fun grant(lootItem: LootItem, player: Player, redeem: RedeemContext?, items: MutableList<ItemStack>) {
+        val expanded = expandLootItem(lootItem, player)
+        if (expanded.isEmpty()) return
+        items.addAll(expanded)
+        redeem?.claim(lootItem)
     }
 
     /**
