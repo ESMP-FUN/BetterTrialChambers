@@ -2,6 +2,7 @@ package com.esmpfun.bettertrialchambers.managers
 
 import com.esmpfun.bettertrialchambers.BetterTrialChambers
 import com.esmpfun.bettertrialchambers.database.DatabaseManager
+import com.esmpfun.bettertrialchambers.listeners.ContainerLootListener
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -51,15 +52,30 @@ class ContainerLootManager(private val plugin: BetterTrialChambers) {
     private fun copyLock(player: UUID) =
         copyLocks.computeIfAbsent(player) { kotlinx.coroutines.sync.Mutex() }
 
+    /** The database could not say what a player has in a container, so nothing may be handed out. */
+    class LootUnavailableException(cause: Throwable) : Exception(cause)
+
+    private data class CopyKey(val chamberId: Int, val pos: ContainerPos, val player: UUID)
+
+    private val copies = CopyRounds<CopyKey, Array<ItemStack?>> { it.chamberId }
+
+    /** Goes up each time a chamber's copies are cleared. A copy belongs to the round it was opened in. */
+    fun round(chamberId: Int): Int = copies.round(chamberId)
+
     /**
      * Loads a player's private contents for a container, or null when they
      * have no copy yet (first open).
+     *
+     * @throws LootUnavailableException when the database could not be read
      */
     suspend fun loadContents(
         chamberId: Int,
         pos: ContainerPos,
         player: UUID
     ): Array<ItemStack?>? = copyLock(player).withLock { withContext(Dispatchers.IO) {
+        copies.unsaved(CopyKey(chamberId, pos, player))?.let { left ->
+            return@withContext left.map { it?.clone() }.toTypedArray()
+        }
         try {
             plugin.databaseManager.connection.use { conn ->
                 conn.prepareStatement(
@@ -77,16 +93,20 @@ class ContainerLootManager(private val plugin: BetterTrialChambers) {
             }
         } catch (e: Exception) {
             plugin.logger.warning("[ContainerLoot] Load failed (${pos.x},${pos.y},${pos.z}/$player): ${e.message}")
-            null
+            throw LootUnavailableException(e)
         }
     } }
 
-    /** Persists a player's private contents for a container (upsert). */
+    /**
+     * Persists a player's private contents for a container (upsert). Does nothing when the
+     * chamber's copies were cleared after [round], or old loot would come back after a reset.
+     */
     suspend fun saveContents(
         chamberId: Int,
         pos: ContainerPos,
         player: UUID,
-        contents: Array<ItemStack?>
+        contents: Array<ItemStack?>,
+        round: Int
     ) = copyLock(player).withLock { withContext(Dispatchers.IO) {
         val encoded = encodeContents(contents)
         val sql = if (plugin.databaseManager.databaseType == DatabaseManager.DatabaseType.MYSQL) {
@@ -104,16 +124,18 @@ class ContainerLootManager(private val plugin: BetterTrialChambers) {
             """.trimIndent()
         }
         try {
-            plugin.databaseManager.connection.use { conn ->
-                conn.prepareStatement(sql).use { stmt ->
-                    stmt.setInt(1, chamberId)
-                    stmt.setInt(2, pos.x)
-                    stmt.setInt(3, pos.y)
-                    stmt.setInt(4, pos.z)
-                    stmt.setString(5, player.toString())
-                    stmt.setString(6, encoded)
-                    stmt.setLong(7, System.currentTimeMillis())
-                    stmt.executeUpdate()
+            copies.save(CopyKey(chamberId, pos, player), contents, round) {
+                plugin.databaseManager.connection.use { conn ->
+                    conn.prepareStatement(sql).use { stmt ->
+                        stmt.setInt(1, chamberId)
+                        stmt.setInt(2, pos.x)
+                        stmt.setInt(3, pos.y)
+                        stmt.setInt(4, pos.z)
+                        stmt.setString(5, player.toString())
+                        stmt.setString(6, encoded)
+                        stmt.setLong(7, System.currentTimeMillis())
+                        stmt.executeUpdate()
+                    }
                 }
             }
         } catch (e: Exception) {
@@ -155,6 +177,8 @@ class ContainerLootManager(private val plugin: BetterTrialChambers) {
      * null when none exists. Unlike [loadTemplate] this ignores auto-registry
      * rows (`op_edited = 0`), which are GUI listing entries only and must NOT
      * freeze loot, untouched containers always roll fresh per player. v1.6.3.
+     *
+     * @throws LootUnavailableException when the database could not be read
      */
     suspend fun loadOverride(
         chamberId: Int,
@@ -176,7 +200,7 @@ class ContainerLootManager(private val plugin: BetterTrialChambers) {
             }
         } catch (e: Exception) {
             plugin.logger.warning("[ContainerLoot] Override load failed (${pos.x},${pos.y},${pos.z}): ${e.message}")
-            null
+            throw LootUnavailableException(e)
         }
     }
 
@@ -207,7 +231,7 @@ class ContainerLootManager(private val plugin: BetterTrialChambers) {
     }
 
     /**
-     * Persists the shared template for a container (upsert). [material] is the
+     * Lists a container by adding its row, leaving one that exists alone. [material] is the
      * container's block type, stored so the management GUI can show each
      * template as its real container icon (v1.5.11). v1.5.9.
      */
@@ -226,14 +250,13 @@ class ContainerLootManager(private val plugin: BetterTrialChambers) {
             """
             INSERT INTO ${tables.containerTemplate} (chamber_id, x, y, z, contents, material, op_edited, updated_at)
             VALUES (?, ?, ?, ?, ?, ?, 0, ?)
-            ON DUPLICATE KEY UPDATE contents = VALUES(contents), material = VALUES(material), op_edited = 0, updated_at = VALUES(updated_at)
+            ON DUPLICATE KEY UPDATE chamber_id = chamber_id
             """.trimIndent()
         } else {
             """
             INSERT INTO ${tables.containerTemplate} (chamber_id, x, y, z, contents, material, op_edited, updated_at)
             VALUES (?, ?, ?, ?, ?, ?, 0, ?)
-            ON CONFLICT(chamber_id, x, y, z)
-            DO UPDATE SET contents = excluded.contents, material = excluded.material, op_edited = 0, updated_at = excluded.updated_at
+            ON CONFLICT(chamber_id, x, y, z) DO NOTHING
             """.trimIndent()
         }
         try {
@@ -404,19 +427,34 @@ class ContainerLootManager(private val plugin: BetterTrialChambers) {
      */
     suspend fun clearChamber(chamberId: Int): Int = withContext(Dispatchers.IO) {
         try {
-            plugin.databaseManager.connection.use { conn ->
-                conn.prepareStatement("DELETE FROM ${tables.playerContainerLoot} WHERE chamber_id = ?").use { stmt ->
-                    stmt.setInt(1, chamberId)
-                    val n = stmt.executeUpdate()
-                    if (n > 0 && plugin.config.getBoolean("debug.verbose-logging", false)) {
-                        plugin.logger.info("[ContainerLoot] Cleared $n per-player container copies for chamber $chamberId")
+            copies.clear(chamberId) {
+                plugin.databaseManager.connection.use { conn ->
+                    conn.prepareStatement("DELETE FROM ${tables.playerContainerLoot} WHERE chamber_id = ?").use { stmt ->
+                        stmt.setInt(1, chamberId)
+                        val n = stmt.executeUpdate()
+                        if (n > 0 && plugin.config.getBoolean("debug.verbose-logging", false)) {
+                            plugin.logger.info("[ContainerLoot] Cleared $n per-player container copies for chamber $chamberId")
+                        }
+                        n
                     }
-                    n
                 }
             }
         } catch (e: Exception) {
             plugin.logger.warning("[ContainerLoot] Clear failed for chamber $chamberId: ${e.message}")
             0
+        } finally {
+            closeOpenCopies(chamberId)
+        }
+    }
+
+    /** Closes copies still open from before a clear, since what is left in them is no longer kept. */
+    private fun closeOpenCopies(chamberId: Int) {
+        if (!plugin.isEnabled) return
+        for (player in plugin.server.onlinePlayers) {
+            plugin.scheduler.runAtEntity(player, Runnable {
+                val open = player.openInventory.topInventory.holder as? ContainerLootListener.CopyHolder
+                if (open != null && open.chamberId == chamberId && open.round != round(chamberId)) player.closeInventory()
+            })
         }
     }
 

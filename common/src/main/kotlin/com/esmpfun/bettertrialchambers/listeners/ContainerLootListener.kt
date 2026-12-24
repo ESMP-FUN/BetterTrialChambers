@@ -78,7 +78,8 @@ class ContainerLootListener(private val plugin: BetterTrialChambers) : Listener 
     /** Marks a player's private copy inventory (saved back to player_container_loot). */
     class CopyHolder(
         val chamberId: Int,
-        val pos: ContainerLootManager.ContainerPos
+        val pos: ContainerLootManager.ContainerPos,
+        val round: Int
     ) : InventoryHolder {
         lateinit var backing: Inventory
         override fun getInventory(): Inventory = backing
@@ -181,11 +182,18 @@ class ContainerLootListener(private val plugin: BetterTrialChambers) : Listener 
             // The loot table is never consumed (block open is cancelled + the
             // LootGenerateEvent guard re-applies it), so after a reset clears the
             // copy, the next open rolls fresh again, "vanilla, but repeatable".
-            val existing = plugin.containerLootManager.loadContents(chamber.id, pos, player.uniqueId)
-            val contents = when {
-                existing != null -> existing
-                else -> plugin.containerLootManager.loadOverride(chamber.id, pos)
+            val round = plugin.containerLootManager.round(chamber.id)
+            val existing: Array<ItemStack?>?
+            val contents: Array<ItemStack?>
+            try {
+                existing = plugin.containerLootManager.loadContents(chamber.id, pos, player.uniqueId)
+                contents = existing
+                    ?: plugin.containerLootManager.loadOverride(chamber.id, pos)
                     ?: materializeOnRegion(keyLoc, size)
+            } catch (_: ContainerLootManager.LootUnavailableException) {
+                // Rolling fresh loot here would replace what the player already has.
+                player.sendMessage(plugin.getMessageComponent("container-unavailable"))
+                return@launchAsync
             }
 
             // Ensure a registry row exists so the container shows up in the
@@ -197,7 +205,7 @@ class ContainerLootListener(private val plugin: BetterTrialChambers) : Listener 
             }
 
             openVirtual(
-                player, CopyHolder(chamber.id, pos).also { plugin.resetManager.markLooted(chamber.id) }, size,
+                player, CopyHolder(chamber.id, pos, round).also { plugin.resetManager.markLooted(chamber.id) }, size,
                 plugin.getGuiText("gui.container-loot.title"), contents
             )
         }
@@ -253,7 +261,7 @@ class ContainerLootListener(private val plugin: BetterTrialChambers) : Listener 
         val contents = event.inventory.contents.map { it?.clone() }.toTypedArray()
         when (val holder = event.inventory.holder) {
             is CopyHolder -> plugin.launchAsync {
-                plugin.containerLootManager.saveContents(holder.chamberId, holder.pos, player.uniqueId, contents)
+                plugin.containerLootManager.saveContents(holder.chamberId, holder.pos, player.uniqueId, contents, holder.round)
             }
             is TemplateHolder -> {
                 plugin.launchAsync {
@@ -288,7 +296,7 @@ class ContainerLootListener(private val plugin: BetterTrialChambers) : Listener 
                     val contents = top.contents.map { it?.clone() }.toTypedArray()
                     runCatching {
                         kotlinx.coroutines.runBlocking {
-                            plugin.containerLootManager.saveContents(holder.chamberId, holder.pos, player.uniqueId, contents)
+                            plugin.containerLootManager.saveContents(holder.chamberId, holder.pos, player.uniqueId, contents, holder.round)
                         }
                     }.onFailure { plugin.logger.warning("[ContainerLoot] Disable-flush failed for ${player.name}: ${it.message}") }
                     player.closeInventory()
@@ -345,13 +353,10 @@ class ContainerLootListener(private val plugin: BetterTrialChambers) : Listener 
     private suspend fun materializeOnRegion(keyLoc: Location, size: Int): Array<ItemStack?> =
         kotlinx.coroutines.suspendCancellableCoroutine { cont ->
             plugin.scheduler.runAtLocation(keyLoc, Runnable {
-                val result = try {
-                    materializeTemplate(keyLoc.block, size)
-                } catch (e: Exception) {
+                val result = runCatching { materializeTemplate(keyLoc.block, size) }.onFailure { e ->
                     plugin.logger.warning("[ContainerLoot] Template materialize failed at ${keyLoc.blockX},${keyLoc.blockY},${keyLoc.blockZ}: ${e.message}")
-                    arrayOfNulls<ItemStack?>(size)
                 }
-                cont.resume(result)
+                cont.resumeWith(result.recoverCatching { throw ContainerLootManager.LootUnavailableException(it) })
             })
         }
 
@@ -401,7 +406,9 @@ class ContainerLootListener(private val plugin: BetterTrialChambers) : Listener 
     ) = kotlinx.coroutines.suspendCancellableCoroutine<Unit> { cont ->
         plugin.scheduler.runAtEntity(player, Runnable {
             try {
-                if (player.isOnline) {
+                // A reset since the copy was read means this loot is no longer the player's.
+                val outdated = holder is CopyHolder && holder.round != plugin.containerLootManager.round(holder.chamberId)
+                if (player.isOnline && !outdated) {
                     val virtual = plugin.server.createInventory(holder, size, title)
                     when (holder) {
                         is CopyHolder -> holder.backing = virtual
