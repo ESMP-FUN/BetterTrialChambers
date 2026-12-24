@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog, and this project adheres to Semantic Versioning.
 
+## [2.5.4] - 2026-12-24
+### Fixed
+- **Old loot no longer comes back after a reset.** With per-player container loot on, a player who had a chest open while the chamber reset could close it afterwards and put the old contents back in place of the new loot. Chests that are open during a reset now close.
+- **A database problem no longer hands out fresh loot.** If a player's chest could not be read, they were given a new roll that replaced what they had. They now get a message to try again in a moment. What a player left in a chest is also remembered while it can't be saved.
+- **Loot you set up yourself for a chest is not overwritten** when the database fails to answer at the moment a player opens that chest.
+
 ## [2.5.3] - 2026-12-23
 ### Changed
 - **Supports Minecraft 26.4.1: checked against Paper 26.4.1 build 83.** The same file keeps working from 1.21.1 upwards.
@@ -1826,6 +1832,7 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
   - Protection listeners and optional integrations (WorldGuard, WorldEdit, PlaceholderAPI)
   - Statistics tracking and leaderboards
 
+[2.5.4]: https://github.com/ESMP-FUN/BetterTrialChambers/compare/v2.5.3...v2.5.4
 [2.5.3]: https://github.com/ESMP-FUN/BetterTrialChambers/compare/v2.5.2...v2.5.3
 [2.5.2]: https://github.com/ESMP-FUN/BetterTrialChambers/compare/v2.5.1...v2.5.2
 [2.5.1]: https://github.com/ESMP-FUN/BetterTrialChambers/compare/v2.5.0...v2.5.1
